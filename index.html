@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>🐍 Texas Snake</title>
+  <!-- Western + romantic font vibes -->
+  <link href="https://fonts.googleapis.com/css2?family=Rye&family=Playfair+Display:wght@500;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --tx-blue: #002868;     /* Texas flag blue */
+      --tx-red: #BF0A30;      /* Texas flag red */
+      --cream:   #FFF6EA;
+      --sage:    #e7f0ea;
+      --leather: #7A4E2D;
+      --mesquite:#3B2B1E;
+      --rose:    #d24c70;
+      --heart:   #ff5e88;
+      --shadow:  rgba(0,0,0,.25);
+    }
+
+    html,body{
+      height:100%;
+      margin:0;
+      background:
+        radial-gradient(1200px 600px at 20% -10%, rgba(255,255,255,.12), transparent 60%),
+        radial-gradient(800px 400px at 80% -20%, rgba(255,255,255,.08), transparent 60%),
+        linear-gradient(180deg, var(--tx-blue) 0%, #0a1833 60%, #0e1f3f 100%);
+      color:var(--cream);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      overflow-x:hidden;
+    }
+
+    /* Subtle Texas star watermark */
+    body::after{
+      content:"";
+      position:fixed; inset:auto -10vw -10vh auto; width:60vmin; height:60vmin;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(255,255,255,.08), rgba(255,255,255,0) 60%),
+        conic-gradient(from 0turn, rgba(255,255,255,.06), rgba(255,255,255,0) 0.2turn 0.8turn, rgba(255,255,255,.06) 1turn);
+      -webkit-mask: radial-gradient(circle at 50% 50%, black 35%, transparent 36%),
+                    radial-gradient(circle at 50% 50%, transparent 0 35%, black 36% 100%);
+      filter: blur(8px);
+      opacity:.25;
+      pointer-events:none;
+      transform: rotate(-18deg);
+    }
+
+    .wrap{
+      max-width:1100px; margin:22px auto; padding:0 16px;
+      display:grid; grid-template-columns: 1fr 380px; gap:24px;
+    }
+    @media (max-width: 980px){
+      .wrap{ grid-template-columns: 1fr; }
+    }
+
+    header{
+      grid-column:1/-1;
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+    }
+    .brand{
+      display:flex; align-items:center; gap:14px;
+    }
+    .brand .badge{
+      width:42px; height:42px; border-radius:12px; display:grid; place-items:center;
+      background:linear-gradient(135deg, var(--tx-red), #f25d5d);
+      box-shadow: 0 10px 24px -6px var(--shadow), inset 0 0 0 3px rgba(255,255,255,.15);
+      font-family: Rye, serif; font-size:22px; transform: rotate(-6deg);
+    }
+    h1{ font-family: Rye, serif; font-weight:400; letter-spacing: .5px; margin:0; font-size: clamp(20px, 3.8vw, 42px); }
+    h1 span{ color:#ffd1dc; }
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border:1px solid rgba(255,255,255,.14);
+      border-radius:18px; padding:16px; box-shadow: 0 20px 40px -20px var(--shadow);
+      backdrop-filter: blur(6px);
+    }
+
+    /* Game area */
+    .stage{ position:relative; display:grid; place-items:center; }
+    canvas{
+      width: min(92vw, 660px); height: min(92vw, 660px); max-width:660px; max-height:660px; background:
+        repeating-linear-gradient(0deg, rgba(255,255,255,.06) 0 2px, transparent 2px 28px),
+        repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 2px, transparent 2px 28px),
+        linear-gradient(180deg, #142857, #0f2046);
+      border-radius:20px; box-shadow: 0 30px 60px -20px var(--shadow), inset 0 0 0 3px rgba(255,255,255,.12);
+    }
+
+    .side{ display:flex; flex-direction:column; gap:16px; }
+
+    .hud{
+      display:grid; grid-template-columns: repeat(3, 1fr); gap:12px; align-items:center; text-align:center;
+    }
+    .hud .panel{
+      padding:12px; border-radius:14px; background:rgba(0,0,0,.2); border:1px solid rgba(255,255,255,.14);
+      font-weight:700; letter-spacing:.4px; text-shadow: 0 1px 0 rgba(0,0,0,.3);
+    }
+    .panel .big{ font-size: clamp(18px, 4.2vw, 28px); }
+
+    .controls{ display:flex; flex-wrap:wrap; gap:10px; }
+    .btn{
+      appearance:none; border:none; padding:12px 16px; border-radius:14px; cursor:pointer; font-weight:700;
+      background:linear-gradient(180deg, #ffe9e9, #ffd3d3);
+      color:#4a1b1b; box-shadow: 0 12px 28px -10px var(--shadow), inset 0 0 0 2px rgba(0,0,0,.08);
+    }
+    .btn.alt{ background: linear-gradient(180deg, #d9ecff, #bcd8ff); color:#0f274d; }
+    .btn.warn{ background: linear-gradient(180deg, #ffeab9, #ffd483); color:#4d2c0f; }
+    .btn:active{ transform: translateY(1px); }
+
+    .dpad{ display:grid; grid-template-columns: 64px 64px 64px; grid-template-rows: 64px 64px 64px; gap:10px; margin-top:6px; justify-content:center; }
+    .dpad button{ width:64px; height:64px; border-radius:16px; background:linear-gradient(180deg, #e8f0ff, #ccdbff); border:1px solid rgba(0,0,0,.15); font-size:20px; font-weight:800; }
+    .dpad .empty{ visibility:hidden; }
+
+    .toast{
+      position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(20px);
+      background: linear-gradient(180deg, #ffe4ee, #ffd1e7); color:#5c1531; border:1px solid rgba(92,21,49,.2);
+      border-radius:16px; padding:12px 16px; font-weight:800; letter-spacing:.3px; box-shadow: 0 16px 36px -18px var(--shadow);
+      opacity:0; pointer-events:none;
+    }
+    .toast.show{ animation: pop 2.2s ease forwards; }
+    @keyframes pop{ 0%{opacity:0; transform:translateX(-50%) translateY(12px) scale(.96)} 8%{opacity:1; transform:translateX(-50%) translateY(0) scale(1)} 80%{opacity:1} 100%{opacity:0} }
+
+    .overlay{
+      position:absolute; inset:0; display:grid; place-items:center; text-align:center;
+      background:radial-gradient(circle at center, rgba(0,0,0,.4), rgba(0,0,0,.55));
+      border-radius:20px; opacity:0; pointer-events:none; transition: opacity .25s ease;
+    }
+    .overlay.show{ opacity:1; pointer-events:all; }
+    .overlay .inner{ padding:24px; }
+    .title{ font-family: Playfair Display, Georgia, serif; font-size: clamp(22px, 5vw, 46px); margin:0 0 6px; }
+    .subtitle{ margin:0 0 22px; font-size: clamp(14px, 2.5vw, 18px); opacity:.9 }
+
+    .ribbon{
+      display:inline-block; padding:6px 12px; border-radius:999px; font-weight:800; letter-spacing:.4px; color:white;
+      background: linear-gradient(90deg, var(--tx-blue), var(--tx-red));
+      box-shadow: 0 8px 22px -10px var(--shadow);
+    }
+
+    /* Confetti hearts */
+    .confetti-heart{ position:absolute; width:14px; height:14px; transform: translate(-50%, -50%);
+      background: radial-gradient(circle at 30% 30%, #fff 15%, var(--heart) 16% 100%);
+      clip-path: path('M7 0 C7 0 14 -1 14 6 C14 11 7 14 7 14 C7 14 0 11 0 6 C0 -1 7 0 7 0 Z');
+      animation: drift 900ms ease-out forwards;
+      pointer-events:none; filter: drop-shadow(0 4px 6px rgba(0,0,0,.25));
+    }
+    @keyframes drift{ 0%{ opacity:1; transform:translate(-50%, -50%) scale(.9) } 100%{ opacity:0; transform:translate(-50%, calc(-50% - 120px)) rotate(20deg) scale(1.25) } }
+
+    footer{ margin: 10px auto 26px; text-align:center; opacity:.9; font-size:14px; }
+    a{ color:#ffe4ea; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="card">
+      <div class="brand">
+        <div class="badge">TX</div>
+        <h1>Snake of the <span>Lone Star</span></h1>
+      </div>
+      <div class="ribbon">Use Arrow Keys / WASD · Mobile D‑Pad</div>
+    </header>
+
+    <section class="card stage">
+      <canvas id="game" width="600" height="600" aria-label="Texas Snake for Cassidy"></canvas>
+      <div id="overlay" class="overlay show">
+        <div class="inner">
+          <h2 class="title">Howdy, Cassidy 🤠💘</h2>
+          <p class="subtitle">Eat the hearts and get a compliment
+          </p>
+          <button class="btn" id="startBtn">Start Game</button>
+        </div>
+      </div>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </section>
+
+    <aside class="side">
+      <div class="card hud">
+        <div class="panel"><div>Score</div><div class="big" id="score">0</div></div>
+        <div class="panel"><div>High Score</div><div class="big" id="high">0</div></div>
+        <div class="panel"><div>Speed</div><div class="big" id="speed">1×</div></div>
+      </div>
+
+      <div class="card">
+        <div class="controls">
+          <button class="btn" id="pauseBtn">Pause</button>
+          <button class="btn alt" id="resumeBtn">Resume</button>
+          <button class="btn warn" id="resetBtn">Reset</button>
+        </div>
+        <div class="dpad" aria-hidden="false">
+          <button class="empty" tabindex="-1"></button>
+          <button data-dir="up">▲</button>
+          <button class="empty" tabindex="-1"></button>
+          <button data-dir="left">◀</button>
+          <button class="empty" tabindex="-1"></button>
+          <button data-dir="right">▶</button>
+          <button class="empty" tabindex="-1"></button>
+          <button data-dir="down">▼</button>
+          <button class="empty" tabindex="-1"></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:6px 0 8px;font-family:Playfair Display,serif">Compliments Log</h3>
+        <div id="log" style="max-height:220px; overflow:auto; border-radius:12px; background:rgba(255,255,255,.06); padding:10px; border:1px solid rgba(255,255,255,.12)"></div>
+      </div>
+    </aside>
+  </div>
+
+  <footer>Built for Cassidy</footer>
+
+  <script>
+    /********************
+     *  Texas Snake 💘  *
+     ********************/
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const highEl  = document.getElementById('high');
+    const speedEl = document.getElementById('speed');
+    const toast   = document.getElementById('toast');
+    const overlay = document.getElementById('overlay');
+    const startBtn= document.getElementById('startBtn');
+    const logEl   = document.getElementById('log');
+
+    const GRID = 24;         // grid cells per axis (24x24)
+    const TILE = canvas.width / GRID; // cell size in px
+
+    // Game state
+    let snake, dir, nextDir, food, score, high, running, lastStep, stepEveryMs, speedLevel;
+
+    // Compliments for Cassidy – feel free to extend 💖
+    const COMPLIMENTS = [
+      "Cassidy, your smile lassoed my heart.",
+      "You're the brightest star in this Texas sky.",
+      "You turn tumbleweeds into roses, Cassidy.",
+      "My heart two‑steps when you’re near.",
+      "Cassidy, you're sweeter than pecan pie.",
+      "You're my favorite lone star.",
+      "With you, every sunset feels like home.",
+      "Cassidy, you’re tougher than leather and softer than dusk.",
+      "You’re my forever rodeo partner.",
+      "You make the prairies bloom, Cassidy.",
+      "Cassidy, you shine like bluebonnets after rain.",
+      "You’re the melody to my country song.",
+      "Every trail leads me back to you.",
+      "Cassidy, you’re the heartbeat under this big sky.",
+    ];
+    let complimentIndex = 0;
+
+    function nextCompliment(){
+      const text = COMPLIMENTS[complimentIndex % COMPLIMENTS.length];
+      complimentIndex++;
+      return text;
+    }
+
+    function showToast(text){
+      toast.textContent = text;
+      toast.classList.remove('show');
+      void toast.offsetWidth; // reflow
+      toast.classList.add('show');
+      // also log it
+      const p = document.createElement('p');
+      p.textContent = '• ' + text;
+      p.style.margin = '6px 0';
+      logEl.prepend(p);
+    }
+
+    function confettiHearts(x, y){
+      const stage = document.querySelector('.stage');
+      for (let i=0; i<12; i++){
+        const s = document.createElement('span');
+        s.className = 'confetti-heart';
+        const jitterX = (Math.random()*160 - 80);
+        const jitterY = (Math.random()*60 - 30);
+        s.style.left = (canvas.getBoundingClientRect().left + x + jitterX) + 'px';
+        s.style.top  = (canvas.getBoundingClientRect().top  + y + jitterY) + 'px';
+        document.body.appendChild(s);
+        setTimeout(()=>s.remove(), 950);
+      }
+    }
+
+    function reset(){
+      snake = [{x:12, y:12}];
+      dir = {x:1, y:0};
+      nextDir = {x:1, y:0};
+      score = 0; updateScore();
+      placeFood();
+      running = false; lastStep = 0; speedLevel = 1; stepEveryMs = 150; // ~6.6 steps/s
+      speedEl.textContent = speedLevel + '×';
+    }
+
+    function updateScore(){
+      scoreEl.textContent = score;
+      high = Math.max(Number(localStorage.getItem('txSnakeHigh')||0), score);
+      localStorage.setItem('txSnakeHigh', String(high));
+      highEl.textContent = high;
+    }
+
+    function placeFood(){
+      let spot;
+      do{
+        spot = { x: Math.floor(Math.random()*GRID), y: Math.floor(Math.random()*GRID) };
+      } while (snake.some(s => s.x===spot.x && s.y===spot.y));
+      food = spot;
+    }
+
+    function drawGrid(){
+      // Texas sky gradient done via CSS; here, draw subtle vignette
+      const grd = ctx.createRadialGradient(canvas.width/2, canvas.height/2, 200, canvas.width/2, canvas.height/2, 420);
+      grd.addColorStop(0, 'rgba(255,255,255,0)');
+      grd.addColorStop(1, 'rgba(0,0,0,.22)');
+      ctx.fillStyle = grd; ctx.fillRect(0,0,canvas.width,canvas.height);
+    }
+
+    function drawSnake(){
+      for (let i=0;i<snake.length;i++){
+        const s = snake[i];
+        const px = s.x*TILE, py=s.y*TILE;
+        // body
+        ctx.fillStyle = i===0 ? '#ffd4df' : '#ffe8ef';
+        ctx.strokeStyle = 'rgba(0,0,0,.25)';
+        roundRect(px+3, py+3, TILE-6, TILE-6, 8, true, true);
+        // eyes for head
+        if (i===0){
+          ctx.fillStyle = '#3d0b1b';
+          ctx.beginPath(); ctx.arc(px+TILE*0.35, py+TILE*0.38, 2.6, 0, Math.PI*2); ctx.fill();
+          ctx.beginPath(); ctx.arc(px+TILE*0.65, py+TILE*0.38, 2.6, 0, Math.PI*2); ctx.fill();
+        }
+      }
+    }
+
+    function drawFood(){
+      const px = food.x*TILE + TILE/2;
+      const py = food.y*TILE + TILE/2;
+      // Heart‑apple shape
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.scale(1,1);
+      heartPath(ctx, TILE*0.36);
+      ctx.fillStyle = '#ff5e88';
+      ctx.fill();
+      // little leaf
+      ctx.rotate(-0.1);
+      ctx.fillStyle = '#88d18a';
+      ctx.beginPath();
+      ctx.ellipse(-TILE*0.06, -TILE*0.22, TILE*0.10, TILE*0.06, 0, 0, Math.PI*2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function step(ts){
+      if (!running){ requestAnimationFrame(step); return; }
+      if (ts - lastStep < stepEveryMs){ requestAnimationFrame(step); return; }
+      lastStep = ts;
+
+      // apply next direction (prevents reversing instantly)
+      if ((nextDir.x !== -dir.x) || (nextDir.y !== -dir.y)) dir = nextDir;
+
+      const head = { x: snake[0].x+dir.x, y: snake[0].y+dir.y };
+
+      // collisions with walls
+      if (head.x < 0 || head.y < 0 || head.x >= GRID || head.y >= GRID){ return gameOver(); }
+      // collisions with self
+      if (snake.some(s => s.x===head.x && s.y===head.y)){ return gameOver(); }
+
+      snake.unshift(head);
+
+      // food
+      if (head.x === food.x && head.y === food.y){
+        score++; updateScore(); eatEffects(head);
+        // speed up every 4 apples, cap
+        if (score % 4 === 0){ speedLevel = Math.min(6, speedLevel+1); stepEveryMs = Math.max(60, stepEveryMs - 16); speedEl.textContent = speedLevel+'×'; }
+        placeFood();
+      } else {
+        snake.pop();
+      }
+
+      // draw
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      drawGrid();
+      drawFood();
+      drawSnake();
+
+      requestAnimationFrame(step);
+    }
+
+    function eatEffects(head){
+      showToast(nextCompliment());
+      // confetti from cell center
+      confettiHearts(head.x*TILE + TILE/2, head.y*TILE + TILE/2);
+      // tiny pluck sound
+      playChime();
+    }
+
+    function gameOver(){
+      running = false;
+      overlay.classList.add('show');
+      overlay.querySelector('.inner').innerHTML = `
+        <h2 class="title">Game Over — but my heart still chooses you 💗</h2>
+        <p class="subtitle">Score: <b>${score}</b> · High Score: <b>${high}</b></p>
+        <button class="btn" id="again">Play Again</button>
+      `;
+      overlay.querySelector('#again').addEventListener('click', ()=>{ reset(); start(); });
+    }
+
+    function start(){
+      running = true; overlay.classList.remove('show');
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      drawGrid(); drawFood(); drawSnake();
+      requestAnimationFrame(step);
+    }
+
+    // Helpers
+    function heartPath(c, r){
+      const d = r;
+      c.beginPath();
+      c.moveTo(0, d*0.45);
+      c.bezierCurveTo(d*0.8, d*0.9, d*1.2, d*0.1, 0, -d*0.4);
+      c.bezierCurveTo(-d*1.2, d*0.1, -d*0.8, d*0.9, 0, d*0.45);
+      c.closePath();
+    }
+
+    function roundRect(x, y, w, h, r, fill, stroke){
+      if (w < 2*r) r = w/2; if (h < 2*r) r = h/2;
+      ctx.beginPath();
+      ctx.moveTo(x+r, y);
+      ctx.arcTo(x+w, y,   x+w, y+h, r);
+      ctx.arcTo(x+w, y+h, x,   y+h, r);
+      ctx.arcTo(x,   y+h, x,   y,   r);
+      ctx.arcTo(x,   y,   x+w, y,   r);
+      ctx.closePath();
+      if (fill) ctx.fill(); if (stroke) ctx.stroke();
+    }
+
+    // Audio: minimal WebAudio pluck
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const audio = new AudioCtx();
+    function playChime(){
+      const o = audio.createOscillator();
+      const g = audio.createGain();
+      o.type = 'triangle';
+      o.frequency.value = 620 + Math.random()*80;
+      g.gain.value = 0.08;
+      o.connect(g).connect(audio.destination);
+      o.start();
+      g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.25);
+      o.stop(audio.currentTime + 0.26);
+    }
+
+    // Input
+    window.addEventListener('keydown', (e)=>{
+      const k = e.key.toLowerCase();
+      if (k==='arrowup' || k==='w') nextDir = {x:0,y:-1};
+      else if (k==='arrowdown' || k==='s') nextDir = {x:0,y:1};
+      else if (k==='arrowleft' || k==='a') nextDir = {x:-1,y:0};
+      else if (k==='arrowright' || k==='d') nextDir = {x:1,y:0};
+      else if (k===' '){ running ? pause() : resume(); }
+    });
+
+    document.querySelectorAll('.dpad [data-dir]').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const d = btn.dataset.dir;
+        if (d==='up') nextDir={x:0,y:-1}; if (d==='down') nextDir={x:0,y:1};
+        if (d==='left') nextDir={x:-1,y:0}; if (d==='right') nextDir={x:1,y:0};
+      });
+    });
+
+    // Buttons
+    document.getElementById('pauseBtn').addEventListener('click', pause);
+    document.getElementById('resumeBtn').addEventListener('click', resume);
+    document.getElementById('resetBtn').addEventListener('click', ()=>{ reset(); start(); });
+    startBtn.addEventListener('click', ()=>{ reset(); start(); });
+
+    function pause(){ running=false; overlay.classList.add('show'); overlay.querySelector('.inner').innerHTML = `
+      <h2 class="title">Paused — don't stray too far</h2>
+      <p class="subtitle">Take a breather, Cassidy. When you're ready —</p>
+      <button class="btn" id="resumeX">Resume</button>
+    `; overlay.querySelector('#resumeX').addEventListener('click', resume); }
+
+    function resume(){ running=true; overlay.classList.remove('show'); requestAnimationFrame(step); }
+
+    // Initialize
+    reset();
+    drawGrid(); drawFood(); drawSnake();
+    highEl.textContent = localStorage.getItem('txSnakeHigh')||'0';
+  </script>
+</body>
+</html>
